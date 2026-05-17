@@ -1,0 +1,206 @@
+{
+  "info": {
+    "name": "PBKK – TodoList Auth & Authz",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection untuk tugas PBKK: Authentication & Authorization dengan FastAPI.\nBase URL: http://127.0.0.1:8000\n\nFlow:\n1. Sign Up (buat akun user)\n2. Login → token tersimpan otomatis di variable 'token'\n3. Pakai endpoint Todos\n4. Login sebagai admin → lihat semua todo"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "AUTH",
+      "item": [
+        {
+          "name": "1. Sign Up (buat user baru)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": {"raw": "{{base_url}}/signup", "host": ["{{base_url}}"], "path": ["signup"]},
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"budi\",\n  \"password\": \"budi123\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Login sebagai User → auto-save token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) {",
+                  "    pm.collectionVariables.set('token', json.access_token);",
+                  "    console.log('Token disimpan:', json.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/x-www-form-urlencoded"}],
+            "url": {"raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"]},
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "username", "value": "budi"},
+                {"key": "password", "value": "budi123"}
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Login sebagai Admin → auto-save token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) {",
+                  "    pm.collectionVariables.set('token', json.access_token);",
+                  "    console.log('Admin token disimpan:', json.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/x-www-form-urlencoded"}],
+            "url": {"raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"]},
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {"key": "username", "value": "admin"},
+                {"key": "password", "value": "admin123"}
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "401 – Login token salah / tanpa token",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer token_salah_ini"}],
+            "url": {"raw": "{{base_url}}/todos", "host": ["{{base_url}}"], "path": ["todos"]}
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "TODOS – User (pakai token dari login user)",
+      "item": [
+        {
+          "name": "3. Add Task (user sendiri)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "url": {"raw": "{{base_url}}/todos", "host": ["{{base_url}}"], "path": ["todos"]},
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Belajar FastAPI\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. View Task List (user hanya lihat milik sendiri)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{base_url}}/todos", "host": ["{{base_url}}"], "path": ["todos"]}
+          },
+          "response": []
+        },
+        {
+          "name": "403 – User coba lihat todo user lain (by user_id)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{base_url}}/todos/user/999",
+              "host": ["{{base_url}}"],
+              "path": ["todos", "user", "999"],
+              "description": "Ganti 999 dengan ID user lain. Harusnya → 403 Forbidden"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "ADMIN – Login admin dulu sebelum jalankan ini",
+      "item": [
+        {
+          "name": "Admin: View SEMUA Todo semua user",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{base_url}}/todos", "host": ["{{base_url}}"], "path": ["todos"]}
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: View Todo by User ID tertentu",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{base_url}}/todos/user/1",
+              "host": ["{{base_url}}"],
+              "path": ["todos", "user", "1"],
+              "description": "Ganti 1 dengan ID user yang mau dilihat"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin: List Semua Users",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {"raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"]}
+          },
+          "response": []
+        },
+        {
+          "name": "403 – User biasa coba akses /users (admin only)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "description": "Pastikan {{token}} adalah token USER BIASA (bukan admin) saat jalankan ini"
+              }
+            ],
+            "url": {"raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"]}
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
